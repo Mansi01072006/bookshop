@@ -1,0 +1,14 @@
+{
+  "name": "book-shop-management",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Book shop management application with a MySQL API",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "mysql2": "^3.12.0"
+  }
+}
