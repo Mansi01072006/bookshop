@@ -751,18 +751,51 @@ document.getElementById('deleteOverlay').addEventListener('click', (e) => {
 // ===========================
 // Reports
 // ===========================
+const MONTH_NAMES = ['','January','February','March','April','May','June','July','August','September','October','November','December'];
+
 function populateReportFilters() {
     const bookSel = document.getElementById('report-book-filter');
     const custSel = document.getElementById('report-customer');
-    if (!bookSel || !custSel) return;
+    if (bookSel) {
+        bookSel.innerHTML = '<option value="">All Books</option>' +
+            DataStore.getAll('Books').map(b => '<option value="' + b.Book_ID + '">' + escapeHtml(b.Title) + '</option>').join('');
+    }
+    if (custSel) {
+        custSel.innerHTML = '<option value="">Select Customer</option>' +
+            DataStore.getAll('Customers').map(c => '<option value="' + c.Customer_ID + '">' + escapeHtml(c.Customer_Name) + '</option>').join('');
+    }
+    loadKPIs();
+}
 
-    const books = DataStore.getAll('Books');
-    bookSel.innerHTML = '<option value="">All Books</option>' +
-        books.map(b => `<option value="${b.Book_ID}">${escapeHtml(b.Title)}</option>`).join('');
+async function loadKPIs() {
+    try {
+        const res = await fetch('/api/reports/kpi');
+        const d = await res.json();
+        document.getElementById('kpi-total-revenue').textContent = '\u20b9' + Number(d.total_revenue).toLocaleString('en-IN', {minimumFractionDigits:2});
+        document.getElementById('kpi-total-sales').textContent = d.total_sales;
+        document.getElementById('kpi-books-sold').textContent = d.books_sold;
+        document.getElementById('kpi-unique-customers').textContent = d.unique_customers;
+    } catch (_) {}
+}
 
-    const customers = DataStore.getAll('Customers');
-    custSel.innerHTML = '<option value="">Select Customer</option>' +
-        customers.map(c => `<option value="${c.Customer_ID}">${escapeHtml(c.Customer_Name)}</option>`).join('');
+async function loadRevenueReport() {
+    const year = document.getElementById('report-revenue-year').value;
+    const mode = document.getElementById('report-revenue-mode').value;
+    const tbody = document.querySelector('#table-revenue tbody');
+    const summary = document.getElementById('revenue-summary');
+    tbody.innerHTML = '<tr><td colspan="3" class="report-placeholder">Loading...</td></tr>';
+    summary.textContent = '';
+    try {
+        const params = new URLSearchParams(mode === 'monthly' ? { year } : {});
+        const rows = await fetch('/api/reports/revenue?' + params).then(r => r.json());
+        if (!rows.length) { tbody.innerHTML = '<tr><td colspan="3" class="report-placeholder">No data found</td></tr>'; return; }
+        tbody.innerHTML = rows.map(r => {
+            const period = mode === 'monthly' ? (MONTH_NAMES[r.month] + ' ' + r.year) : r.year;
+            return '<tr><td>' + period + '</td><td>' + r.total_sales + '</td><td>\u20b9' + Number(r.total_revenue).toFixed(2) + '</td></tr>';
+        }).join('');
+        const total = rows.reduce((s, r) => s + Number(r.total_revenue), 0);
+        summary.innerHTML = 'Grand Total: <strong>\u20b9' + total.toFixed(2) + '</strong>';
+    } catch (e) { tbody.innerHTML = '<tr><td colspan="3" style="color:var(--danger)">' + escapeHtml(e.message) + '</td></tr>'; }
 }
 
 async function loadMonthlySales() {
@@ -770,25 +803,33 @@ async function loadMonthlySales() {
     const month = document.getElementById('report-month').value;
     const bookId = document.getElementById('report-book-filter').value;
     const tbody = document.querySelector('#table-monthly-sales tbody');
-    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center">Loading...</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="3" class="report-placeholder">Loading...</td></tr>';
     try {
         const params = new URLSearchParams({ year, month });
         if (bookId) params.set('book_id', bookId);
-        const res = await fetch(`/api/reports/monthly-sales?${params}`);
-        const rows = await res.json();
-        if (!rows.length) {
-            tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--text-muted)">No sales found</td></tr>';
-            return;
-        }
-        tbody.innerHTML = rows.map(r => `<tr>
-            <td>${r.book_id}</td>
-            <td>${escapeHtml(r.title)}</td>
-            <td>${r.total_qty}</td>
-            <td>&#8377;${Number(r.total_revenue).toFixed(2)}</td>
-        </tr>`).join('');
-    } catch (e) {
-        tbody.innerHTML = `<tr><td colspan="4" style="color:var(--danger)">${escapeHtml(e.message)}</td></tr>`;
-    }
+        const rows = await fetch('/api/reports/monthly-sales?' + params).then(r => r.json());
+        if (!rows.length) { tbody.innerHTML = '<tr><td colspan="3" class="report-placeholder">No sales found</td></tr>'; return; }
+        tbody.innerHTML = rows.map(r =>
+            '<tr><td>' + escapeHtml(r.title) + '</td><td>' + r.total_qty + '</td><td>\u20b9' + Number(r.total_revenue).toFixed(2) + '</td></tr>'
+        ).join('');
+    } catch (e) { tbody.innerHTML = '<tr><td colspan="3" style="color:var(--danger)">' + escapeHtml(e.message) + '</td></tr>'; }
+}
+
+async function loadBookPopularity() {
+    const tbody = document.querySelector('#table-book-popularity tbody');
+    tbody.innerHTML = '<tr><td colspan="4" class="report-placeholder">Loading...</td></tr>';
+    try {
+        const rows = await fetch('/api/reports/book-popularity').then(r => r.json());
+        if (!rows.length) { tbody.innerHTML = '<tr><td colspan="4" class="report-placeholder">No data</td></tr>'; return; }
+        const max = Number(rows[0].total_sold);
+        tbody.innerHTML = rows.map((r, i) => {
+            const rank = i === 0 ? '\ud83e\udd47' : i === 1 ? '\ud83e\udd48' : i === 2 ? '\ud83e\udd49' : (i + 1);
+            const pct = max > 0 ? Math.round((Number(r.total_sold) / max) * 100) : 0;
+            const badge = i === 0 ? '<span class="badge badge-success">Best Seller</span>'
+                        : i === rows.length - 1 ? '<span class="badge badge-danger">Least Sold</span>' : '';
+            return '<tr><td>' + rank + '</td><td>' + escapeHtml(r.title) + '</td><td>' + r.total_sold + '</td><td>' + badge + '</td></tr>';
+        }).join('');
+    } catch (e) { tbody.innerHTML = '<tr><td colspan="4" style="color:var(--danger)">' + escapeHtml(e.message) + '</td></tr>'; }
 }
 
 async function loadCustomerVisits() {
@@ -796,41 +837,47 @@ async function loadCustomerVisits() {
     const year = document.getElementById('report-visit-year').value;
     const month = document.getElementById('report-visit-month').value;
     const resultEl = document.getElementById('customer-visits-result');
-    if (!customerId) { resultEl.textContent = 'Please select a customer.'; return; }
-    resultEl.textContent = 'Loading...';
+    if (!customerId) { resultEl.innerHTML = '<div class="report-placeholder">Please select a customer.</div>'; return; }
+    resultEl.innerHTML = '<div class="report-placeholder">Loading...</div>';
     try {
         const params = new URLSearchParams({ customer_id: customerId, year });
         if (month) params.set('month', month);
-        const res = await fetch(`/api/reports/customer-visits?${params}`);
-        const rows = await res.json();
-        if (!rows.length) {
-            resultEl.textContent = 'No visits found for the selected period.';
-            return;
-        }
+        const rows = await fetch('/api/reports/customer-visits?' + params).then(r => r.json());
+        if (!rows.length) { resultEl.innerHTML = '<div class="report-placeholder">No visits found for the selected period.</div>'; return; }
         const r = rows[0];
-        const period = month ? `${month}/${year}` : String(year);
-        resultEl.innerHTML = `<strong>${escapeHtml(r.customer_name)}</strong> visited <strong>${r.visits}</strong> time(s) in <strong>${period}</strong>.`;
-    } catch (e) {
-        resultEl.textContent = e.message;
-    }
+        const period = month ? (MONTH_NAMES[Number(month)] + ' ' + year) : year;
+        resultEl.innerHTML =
+            '<div class="report-visit-box">' +
+            '<div class="report-visit-name">' + escapeHtml(r.customer_name) + '</div>' +
+            '<div class="report-visit-count">' + r.visits + '</div>' +
+            '<div class="report-visit-label">visit(s) in ' + period + '</div>' +
+            '</div>';
+    } catch (e) { resultEl.innerHTML = '<div style="color:var(--danger)">' + escapeHtml(e.message) + '</div>'; }
 }
 
-async function loadBookPopularity() {
-    const tbody = document.querySelector('#table-book-popularity tbody');
-    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center">Loading...</td></tr>';
+async function loadTopCustomers() {
+    const tbody = document.querySelector('#table-top-customers tbody');
+    tbody.innerHTML = '<tr><td colspan="4" class="report-placeholder">Loading...</td></tr>';
     try {
-        const res = await fetch('/api/reports/book-popularity');
-        const rows = await res.json();
-        if (!rows.length) {
-            tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--text-muted)">No data</td></tr>';
-            return;
-        }
+        const rows = await fetch('/api/reports/top-customers').then(r => r.json());
+        if (!rows.length) { tbody.innerHTML = '<tr><td colspan="4" class="report-placeholder">No data</td></tr>'; return; }
         tbody.innerHTML = rows.map((r, i) => {
-            const rank = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : i + 1;
-            const style = i === rows.length - 1 ? ' style="color:var(--danger)"' : '';
-            return `<tr${style}><td>${rank}</td><td>${r.book_id}</td><td>${escapeHtml(r.title)}</td><td>${r.total_sold}</td></tr>`;
+            const rank = i === 0 ? '\ud83e\udd47' : i === 1 ? '\ud83e\udd48' : i === 2 ? '\ud83e\udd49' : (i + 1);
+            return '<tr><td>' + rank + '</td><td>' + escapeHtml(r.customer_name) + '</td><td>' + r.total_orders + '</td><td>\u20b9' + Number(r.total_spent).toFixed(2) + '</td></tr>';
         }).join('');
-    } catch (e) {
-        tbody.innerHTML = `<tr><td colspan="4" style="color:var(--danger)">${escapeHtml(e.message)}</td></tr>`;
-    }
+    } catch (e) { tbody.innerHTML = '<tr><td colspan="4" style="color:var(--danger)">' + escapeHtml(e.message) + '</td></tr>'; }
+}
+
+async function loadPaymentMethods() {
+    const tbody = document.querySelector('#table-payment-methods tbody');
+    tbody.innerHTML = '<tr><td colspan="4" class="report-placeholder">Loading...</td></tr>';
+    try {
+        const rows = await fetch('/api/reports/payment-methods').then(r => r.json());
+        if (!rows.length) { tbody.innerHTML = '<tr><td colspan="4" class="report-placeholder">No data</td></tr>'; return; }
+        const total = rows.reduce((s, r) => s + Number(r.total_amount), 0);
+        tbody.innerHTML = rows.map(r => {
+            const share = total > 0 ? ((Number(r.total_amount) / total) * 100).toFixed(1) : 0;
+            return '<tr><td>' + escapeHtml(r.payment_method || 'N/A') + '</td><td>' + r.transactions + '</td><td>\u20b9' + Number(r.total_amount).toFixed(2) + '</td><td>' + share + '%</td></tr>';
+        }).join('');
+    } catch (e) { tbody.innerHTML = '<tr><td colspan="4" style="color:var(--danger)">' + escapeHtml(e.message) + '</td></tr>'; }
 }

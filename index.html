@@ -543,82 +543,204 @@
         <!-- Reports Section -->
         <section class="content-section hidden" id="section-reports">
             <div class="section-header">
-                <h2>📊 Reports</h2>
+                <h2>&#128202; Reports &amp; Analytics</h2>
             </div>
 
-            <!-- Monthly Sales Report -->
-            <div class="dashboard-card" style="margin-bottom:1.5rem">
-                <h3>📅 Monthly Sales Report</h3>
-                <div style="display:flex;gap:1rem;flex-wrap:wrap;align-items:flex-end;margin:1rem 0">
-                    <div class="form-group" style="margin:0">
-                        <label>Year</label>
-                        <input type="number" id="report-year" value="2024" min="2000" max="2100" style="width:100px" />
-                    </div>
-                    <div class="form-group" style="margin:0">
-                        <label>Month</label>
-                        <select id="report-month">
-                            <option value="1">January</option><option value="2">February</option>
-                            <option value="3">March</option><option value="4">April</option>
-                            <option value="5">May</option><option value="6">June</option>
-                            <option value="7">July</option><option value="8">August</option>
-                            <option value="9">September</option><option value="10">October</option>
-                            <option value="11">November</option><option value="12">December</option>
-                        </select>
-                    </div>
-                    <div class="form-group" style="margin:0">
-                        <label>Book (optional)</label>
-                        <select id="report-book-filter"><option value="">All Books</option></select>
-                    </div>
-                    <button class="btn btn-primary" onclick="loadMonthlySales()">Generate</button>
+            <!-- KPI Summary Row -->
+            <div class="report-kpi-row" id="report-kpi-row">
+                <div class="report-kpi-card">
+                    <div class="report-kpi-icon" style="background:var(--primary-bg);color:var(--primary)">&#128176;</div>
+                    <div><div class="report-kpi-value" id="kpi-total-revenue">&#8377;0</div><div class="report-kpi-label">All-Time Revenue</div></div>
                 </div>
-                <div class="table-container">
-                    <table class="data-table" id="table-monthly-sales">
-                        <thead><tr><th>Book ID</th><th>Title</th><th>Qty Sold</th><th>Revenue</th></tr></thead>
-                        <tbody><tr><td colspan="4" style="text-align:center;color:var(--text-muted)">Select filters and click Generate</td></tr></tbody>
-                    </table>
+                <div class="report-kpi-card">
+                    <div class="report-kpi-icon" style="background:var(--success-bg);color:var(--success)">&#128722;</div>
+                    <div><div class="report-kpi-value" id="kpi-total-sales">0</div><div class="report-kpi-label">Total Sales</div></div>
+                </div>
+                <div class="report-kpi-card">
+                    <div class="report-kpi-icon" style="background:var(--gold-bg);color:var(--warning)">&#128218;</div>
+                    <div><div class="report-kpi-value" id="kpi-books-sold">0</div><div class="report-kpi-label">Books Sold</div></div>
+                </div>
+                <div class="report-kpi-card">
+                    <div class="report-kpi-icon" style="background:var(--terracotta-bg);color:var(--terracotta)">&#128101;</div>
+                    <div><div class="report-kpi-value" id="kpi-unique-customers">0</div><div class="report-kpi-label">Active Customers</div></div>
                 </div>
             </div>
 
-            <!-- Customer Visits Report -->
-            <div class="dashboard-card" style="margin-bottom:1.5rem">
-                <h3>👥 Customer Visit Report</h3>
-                <div style="display:flex;gap:1rem;flex-wrap:wrap;align-items:flex-end;margin:1rem 0">
-                    <div class="form-group" style="margin:0">
-                        <label>Customer</label>
-                        <select id="report-customer"><option value="">Select Customer</option></select>
+            <!-- Row 1: Revenue + Monthly Sales -->
+            <div class="report-grid-2">
+
+                <!-- Revenue Report -->
+                <div class="report-card">
+                    <div class="report-card-header">
+                        <span class="report-card-icon">&#128176;</span>
+                        <div>
+                            <div class="report-card-title">Revenue Overview</div>
+                            <div class="report-card-sub">Month-wise or year-wise total revenue</div>
+                        </div>
                     </div>
-                    <div class="form-group" style="margin:0">
-                        <label>Year</label>
-                        <input type="number" id="report-visit-year" value="2024" min="2000" max="2100" style="width:100px" />
+                    <div class="report-filters">
+                        <div class="report-filter-group">
+                            <label>Year</label>
+                            <input type="number" id="report-revenue-year" value="2024" min="2000" max="2100" />
+                        </div>
+                        <div class="report-filter-group">
+                            <label>View</label>
+                            <select id="report-revenue-mode">
+                                <option value="monthly">Month-wise</option>
+                                <option value="yearly">Year-wise</option>
+                            </select>
+                        </div>
+                        <button class="btn btn-primary btn-sm" onclick="loadRevenueReport()">Generate</button>
                     </div>
-                    <div class="form-group" style="margin:0">
-                        <label>Month (optional)</label>
-                        <select id="report-visit-month">
-                            <option value="">All Year</option>
-                            <option value="1">January</option><option value="2">February</option>
-                            <option value="3">March</option><option value="4">April</option>
-                            <option value="5">May</option><option value="6">June</option>
-                            <option value="7">July</option><option value="8">August</option>
-                            <option value="9">September</option><option value="10">October</option>
-                            <option value="11">November</option><option value="12">December</option>
-                        </select>
+                    <div class="table-container">
+                        <table class="data-table" id="table-revenue">
+                            <thead><tr><th>Period</th><th>Sales Count</th><th>Total Revenue</th></tr></thead>
+                            <tbody><tr><td colspan="3" class="report-placeholder">Click Generate to load</td></tr></tbody>
+                        </table>
                     </div>
-                    <button class="btn btn-primary" onclick="loadCustomerVisits()">Generate</button>
+                    <div id="revenue-summary" class="report-summary-bar"></div>
                 </div>
-                <div id="customer-visits-result" style="padding:0.5rem 0;font-size:1.1rem"></div>
+
+                <!-- Monthly Sales per Book -->
+                <div class="report-card">
+                    <div class="report-card-header">
+                        <span class="report-card-icon">&#128197;</span>
+                        <div>
+                            <div class="report-card-title">Monthly Sales Report</div>
+                            <div class="report-card-sub">Sales breakdown by book for a given month</div>
+                        </div>
+                    </div>
+                    <div class="report-filters">
+                        <div class="report-filter-group">
+                            <label>Year</label>
+                            <input type="number" id="report-year" value="2024" min="2000" max="2100" />
+                        </div>
+                        <div class="report-filter-group">
+                            <label>Month</label>
+                            <select id="report-month">
+                                <option value="1">January</option><option value="2">February</option>
+                                <option value="3">March</option><option value="4">April</option>
+                                <option value="5">May</option><option value="6">June</option>
+                                <option value="7">July</option><option value="8">August</option>
+                                <option value="9">September</option><option value="10">October</option>
+                                <option value="11">November</option><option value="12">December</option>
+                            </select>
+                        </div>
+                        <div class="report-filter-group">
+                            <label>Book</label>
+                            <select id="report-book-filter"><option value="">All Books</option></select>
+                        </div>
+                        <button class="btn btn-primary btn-sm" onclick="loadMonthlySales()">Generate</button>
+                    </div>
+                    <div class="table-container">
+                        <table class="data-table" id="table-monthly-sales">
+                            <thead><tr><th>Book</th><th>Qty Sold</th><th>Revenue</th></tr></thead>
+                            <tbody><tr><td colspan="3" class="report-placeholder">Click Generate to load</td></tr></tbody>
+                        </table>
+                    </div>
+                </div>
+
             </div>
 
-            <!-- Book Popularity Report -->
-            <div class="dashboard-card">
-                <h3>🏆 Book Popularity</h3>
-                <button class="btn btn-primary" style="margin-bottom:1rem" onclick="loadBookPopularity()">Load</button>
-                <div class="table-container">
-                    <table class="data-table" id="table-book-popularity">
-                        <thead><tr><th>Rank</th><th>Book ID</th><th>Title</th><th>Total Sold</th></tr></thead>
-                        <tbody><tr><td colspan="4" style="text-align:center;color:var(--text-muted)">Click Load to view</td></tr></tbody>
-                    </table>
+            <!-- Row 2: Book Popularity + Customer Visits -->
+            <div class="report-grid-2">
+
+                <!-- Book Popularity -->
+                <div class="report-card">
+                    <div class="report-card-header">
+                        <span class="report-card-icon">&#127942;</span>
+                        <div>
+                            <div class="report-card-title">Book Popularity</div>
+                            <div class="report-card-sub">Most &amp; least sold books of all time</div>
+                        </div>
+                        <button class="btn btn-primary btn-sm" style="margin-left:auto" onclick="loadBookPopularity()">Load</button>
+                    </div>
+                    <div class="table-container">
+                        <table class="data-table" id="table-book-popularity">
+                            <thead><tr><th>Rank</th><th>Title</th><th>Total Sold</th><th>Status</th></tr></thead>
+                            <tbody><tr><td colspan="4" class="report-placeholder">Click Load to view</td></tr></tbody>
+                        </table>
+                    </div>
                 </div>
+
+                <!-- Customer Visits -->
+                <div class="report-card">
+                    <div class="report-card-header">
+                        <span class="report-card-icon">&#128101;</span>
+                        <div>
+                            <div class="report-card-title">Customer Visit Report</div>
+                            <div class="report-card-sub">How often a customer visited</div>
+                        </div>
+                    </div>
+                    <div class="report-filters">
+                        <div class="report-filter-group">
+                            <label>Customer</label>
+                            <select id="report-customer"><option value="">Select Customer</option></select>
+                        </div>
+                        <div class="report-filter-group">
+                            <label>Year</label>
+                            <input type="number" id="report-visit-year" value="2024" min="2000" max="2100" />
+                        </div>
+                        <div class="report-filter-group">
+                            <label>Month</label>
+                            <select id="report-visit-month">
+                                <option value="">All Year</option>
+                                <option value="1">January</option><option value="2">February</option>
+                                <option value="3">March</option><option value="4">April</option>
+                                <option value="5">May</option><option value="6">June</option>
+                                <option value="7">July</option><option value="8">August</option>
+                                <option value="9">September</option><option value="10">October</option>
+                                <option value="11">November</option><option value="12">December</option>
+                            </select>
+                        </div>
+                        <button class="btn btn-primary btn-sm" onclick="loadCustomerVisits()">Generate</button>
+                    </div>
+                    <div id="customer-visits-result" class="report-visit-result"></div>
+                </div>
+
             </div>
+
+            <!-- Row 3: Top Customers + Payment Methods -->
+            <div class="report-grid-2">
+
+                <!-- Top Customers by Spend -->
+                <div class="report-card">
+                    <div class="report-card-header">
+                        <span class="report-card-icon">&#11088;</span>
+                        <div>
+                            <div class="report-card-title">Top Customers</div>
+                            <div class="report-card-sub">Highest spending customers</div>
+                        </div>
+                        <button class="btn btn-primary btn-sm" style="margin-left:auto" onclick="loadTopCustomers()">Load</button>
+                    </div>
+                    <div class="table-container">
+                        <table class="data-table" id="table-top-customers">
+                            <thead><tr><th>Rank</th><th>Customer</th><th>Orders</th><th>Total Spent</th></tr></thead>
+                            <tbody><tr><td colspan="4" class="report-placeholder">Click Load to view</td></tr></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Payment Method Breakdown -->
+                <div class="report-card">
+                    <div class="report-card-header">
+                        <span class="report-card-icon">&#128179;</span>
+                        <div>
+                            <div class="report-card-title">Payment Methods</div>
+                            <div class="report-card-sub">Revenue split by payment method</div>
+                        </div>
+                        <button class="btn btn-primary btn-sm" style="margin-left:auto" onclick="loadPaymentMethods()">Load</button>
+                    </div>
+                    <div class="table-container">
+                        <table class="data-table" id="table-payment-methods">
+                            <thead><tr><th>Method</th><th>Transactions</th><th>Total Amount</th><th>Share</th></tr></thead>
+                            <tbody><tr><td colspan="4" class="report-placeholder">Click Load to view</td></tr></tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+
         </section>
     </main>
 

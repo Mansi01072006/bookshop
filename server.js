@@ -355,6 +355,36 @@ app.get('/api/reports/book-popularity', requireAuth, async (req, res, next) => {
     } catch (error) { next(error); }
 });
 
+app.get('/api/reports/kpi', requireAuth, async (req, res, next) => {
+    try {
+        const [[rev]] = await pool.query('SELECT COALESCE(SUM(total_amount),0) AS total_revenue, COUNT(*) AS total_sales FROM sales');
+        const [[books]] = await pool.query('SELECT COALESCE(SUM(quantity),0) AS books_sold FROM sales_details');
+        const [[custs]] = await pool.query('SELECT COUNT(DISTINCT customer_id) AS unique_customers FROM sales WHERE customer_id IS NOT NULL');
+        res.json({ total_revenue: rev.total_revenue, total_sales: rev.total_sales, books_sold: books.books_sold, unique_customers: custs.unique_customers });
+    } catch (error) { next(error); }
+});
+
+app.get('/api/reports/top-customers', requireAuth, async (req, res, next) => {
+    try {
+        const [rows] = await pool.query(
+            `SELECT c.customer_id, c.customer_name, COUNT(s.sale_id) AS total_orders, SUM(s.total_amount) AS total_spent
+             FROM sales s JOIN customers c ON s.customer_id = c.customer_id
+             GROUP BY c.customer_id, c.customer_name ORDER BY total_spent DESC LIMIT 10`
+        );
+        res.json(rows);
+    } catch (error) { next(error); }
+});
+
+app.get('/api/reports/payment-methods', requireAuth, async (req, res, next) => {
+    try {
+        const [rows] = await pool.query(
+            `SELECT payment_method, COUNT(*) AS transactions, SUM(amount) AS total_amount
+             FROM payments GROUP BY payment_method ORDER BY total_amount DESC`
+        );
+        res.json(rows);
+    } catch (error) { next(error); }
+});
+
 app.use('/api', (req, res) => {
     res.status(404).json({ error: 'API route not found.' });
 });
