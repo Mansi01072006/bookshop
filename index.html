@@ -123,6 +123,12 @@
                     <span class="nav-icon">💳</span> Payments
                 </a>
             </div>
+            <div class="nav-section">
+                <span class="nav-section-title">Analytics</span>
+                <a href="#" class="nav-link" data-section="reports">
+                    <span class="nav-icon">📊</span> Reports
+                </a>
+            </div>
         </nav>
     </aside>
 
@@ -533,6 +539,88 @@
 
     <!-- Toast Notification -->
     <div class="toast-container" id="toastContainer"></div>
+
+        <!-- Reports Section -->
+        <section class="content-section hidden" id="section-reports">
+            <div class="section-header">
+                <h2>📊 Reports</h2>
+            </div>
+
+            <!-- Monthly Sales Report -->
+            <div class="dashboard-card" style="margin-bottom:1.5rem">
+                <h3>📅 Monthly Sales Report</h3>
+                <div style="display:flex;gap:1rem;flex-wrap:wrap;align-items:flex-end;margin:1rem 0">
+                    <div class="form-group" style="margin:0">
+                        <label>Year</label>
+                        <input type="number" id="report-year" value="2024" min="2000" max="2100" style="width:100px" />
+                    </div>
+                    <div class="form-group" style="margin:0">
+                        <label>Month</label>
+                        <select id="report-month">
+                            <option value="1">January</option><option value="2">February</option>
+                            <option value="3">March</option><option value="4">April</option>
+                            <option value="5">May</option><option value="6">June</option>
+                            <option value="7">July</option><option value="8">August</option>
+                            <option value="9">September</option><option value="10">October</option>
+                            <option value="11">November</option><option value="12">December</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="margin:0">
+                        <label>Book (optional)</label>
+                        <select id="report-book-filter"><option value="">All Books</option></select>
+                    </div>
+                    <button class="btn btn-primary" onclick="loadMonthlySales()">Generate</button>
+                </div>
+                <div class="table-container">
+                    <table class="data-table" id="table-monthly-sales">
+                        <thead><tr><th>Book ID</th><th>Title</th><th>Qty Sold</th><th>Revenue</th></tr></thead>
+                        <tbody><tr><td colspan="4" style="text-align:center;color:var(--text-muted)">Select filters and click Generate</td></tr></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Customer Visits Report -->
+            <div class="dashboard-card" style="margin-bottom:1.5rem">
+                <h3>👥 Customer Visit Report</h3>
+                <div style="display:flex;gap:1rem;flex-wrap:wrap;align-items:flex-end;margin:1rem 0">
+                    <div class="form-group" style="margin:0">
+                        <label>Customer</label>
+                        <select id="report-customer"><option value="">Select Customer</option></select>
+                    </div>
+                    <div class="form-group" style="margin:0">
+                        <label>Year</label>
+                        <input type="number" id="report-visit-year" value="2024" min="2000" max="2100" style="width:100px" />
+                    </div>
+                    <div class="form-group" style="margin:0">
+                        <label>Month (optional)</label>
+                        <select id="report-visit-month">
+                            <option value="">All Year</option>
+                            <option value="1">January</option><option value="2">February</option>
+                            <option value="3">March</option><option value="4">April</option>
+                            <option value="5">May</option><option value="6">June</option>
+                            <option value="7">July</option><option value="8">August</option>
+                            <option value="9">September</option><option value="10">October</option>
+                            <option value="11">November</option><option value="12">December</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-primary" onclick="loadCustomerVisits()">Generate</button>
+                </div>
+                <div id="customer-visits-result" style="padding:0.5rem 0;font-size:1.1rem"></div>
+            </div>
+
+            <!-- Book Popularity Report -->
+            <div class="dashboard-card">
+                <h3>🏆 Book Popularity</h3>
+                <button class="btn btn-primary" style="margin-bottom:1rem" onclick="loadBookPopularity()">Load</button>
+                <div class="table-container">
+                    <table class="data-table" id="table-book-popularity">
+                        <thead><tr><th>Rank</th><th>Book ID</th><th>Title</th><th>Total Sold</th></tr></thead>
+                        <tbody><tr><td colspan="4" style="text-align:center;color:var(--text-muted)">Click Load to view</td></tr></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
 
     <script src="js/app.js"></script>
     <script src="js/intro.js"></script>

@@ -221,6 +221,15 @@ app.post('/api/:table', async (req, res, next) => {
             `INSERT INTO ${quoteIdentifier(config.table)} (${fields.map(field => quoteIdentifier(config.columns[field])).join(', ')}) VALUES (${fields.map(() => '?').join(', ')})`,
             fields.map(field => record[field])
         );
+
+        // Auto-reduce stock when a Sales_Details record is created
+        if (req.params.table === 'Sales_Details' && record.Book_ID && record.Quantity) {
+            await pool.execute(
+                'UPDATE `books` SET `stock_quantity` = GREATEST(0, `stock_quantity` - ?) WHERE `book_id` = ?',
+                [record.Quantity, record.Book_ID]
+            );
+        }
+
         const [rows] = await pool.execute(
             `SELECT ${selectColumns(config)} FROM ${quoteIdentifier(config.table)} WHERE ${quoteIdentifier(config.columns[config.primaryKey])} = ?`,
             [result.insertId]
@@ -286,6 +295,64 @@ app.delete('/api/:table/:id', async (req, res, next) => {
     } catch (error) {
         next(error);
     }
+});
+
+// Reports
+app.get('/api/reports/monthly-sales', requireAuth, async (req, res, next) => {
+    const { year, month, book_id } = req.query;
+    if (!year || !month) return res.status(400).json({ error: 'year and month are required.' });
+    try {
+        let query, params;
+        if (book_id) {
+            query = `SELECT b.book_id, b.title, SUM(sd.quantity) AS total_qty, SUM(sd.subtotal) AS total_revenue
+                     FROM sales_details sd JOIN books b ON sd.book_id = b.book_id JOIN sales s ON sd.sale_id = s.sale_id
+                     WHERE YEAR(s.sale_date) = ? AND MONTH(s.sale_date) = ? AND b.book_id = ?
+                     GROUP BY b.book_id, b.title`;
+            params = [year, month, book_id];
+        } else {
+            query = `SELECT b.book_id, b.title, SUM(sd.quantity) AS total_qty, SUM(sd.subtotal) AS total_revenue
+                     FROM sales_details sd JOIN books b ON sd.book_id = b.book_id JOIN sales s ON sd.sale_id = s.sale_id
+                     WHERE YEAR(s.sale_date) = ? AND MONTH(s.sale_date) = ?
+                     GROUP BY b.book_id, b.title ORDER BY total_revenue DESC`;
+            params = [year, month];
+        }
+        const [rows] = await pool.execute(query, params);
+        res.json(rows);
+    } catch (error) { next(error); }
+});
+
+app.get('/api/reports/customer-visits', requireAuth, async (req, res, next) => {
+    const { customer_id, year, month } = req.query;
+    if (!customer_id) return res.status(400).json({ error: 'customer_id is required.' });
+    try {
+        let query, params;
+        if (month) {
+            query = `SELECT c.customer_name, COUNT(s.sale_id) AS visits, YEAR(s.sale_date) AS year, MONTH(s.sale_date) AS month
+                     FROM sales s JOIN customers c ON s.customer_id = c.customer_id
+                     WHERE s.customer_id = ? AND YEAR(s.sale_date) = ? AND MONTH(s.sale_date) = ?
+                     GROUP BY c.customer_name, year, month`;
+            params = [customer_id, year, month];
+        } else {
+            query = `SELECT c.customer_name, COUNT(s.sale_id) AS visits, YEAR(s.sale_date) AS year
+                     FROM sales s JOIN customers c ON s.customer_id = c.customer_id
+                     WHERE s.customer_id = ? AND YEAR(s.sale_date) = ?
+                     GROUP BY c.customer_name, year`;
+            params = [customer_id, year];
+        }
+        const [rows] = await pool.execute(query, params);
+        res.json(rows);
+    } catch (error) { next(error); }
+});
+
+app.get('/api/reports/book-popularity', requireAuth, async (req, res, next) => {
+    try {
+        const [rows] = await pool.query(
+            `SELECT b.book_id, b.title, COALESCE(SUM(sd.quantity), 0) AS total_sold
+             FROM books b LEFT JOIN sales_details sd ON b.book_id = sd.book_id
+             GROUP BY b.book_id, b.title ORDER BY total_sold DESC`
+        );
+        res.json(rows);
+    } catch (error) { next(error); }
 });
 
 app.use('/api', (req, res) => {

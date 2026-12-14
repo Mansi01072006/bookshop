@@ -376,6 +376,8 @@ function showSection(sectionName) {
 
     if (sectionName === 'dashboard') {
         renderDashboard();
+    } else if (sectionName === 'reports') {
+        populateReportFilters();
     } else {
         renderTable(sectionName);
     }
@@ -745,3 +747,90 @@ document.getElementById('modalOverlay').addEventListener('click', (e) => {
 document.getElementById('deleteOverlay').addEventListener('click', (e) => {
     if (e.target === e.currentTarget) closeDeleteModal();
 });
+
+// ===========================
+// Reports
+// ===========================
+function populateReportFilters() {
+    const bookSel = document.getElementById('report-book-filter');
+    const custSel = document.getElementById('report-customer');
+    if (!bookSel || !custSel) return;
+
+    const books = DataStore.getAll('Books');
+    bookSel.innerHTML = '<option value="">All Books</option>' +
+        books.map(b => `<option value="${b.Book_ID}">${escapeHtml(b.Title)}</option>`).join('');
+
+    const customers = DataStore.getAll('Customers');
+    custSel.innerHTML = '<option value="">Select Customer</option>' +
+        customers.map(c => `<option value="${c.Customer_ID}">${escapeHtml(c.Customer_Name)}</option>`).join('');
+}
+
+async function loadMonthlySales() {
+    const year = document.getElementById('report-year').value;
+    const month = document.getElementById('report-month').value;
+    const bookId = document.getElementById('report-book-filter').value;
+    const tbody = document.querySelector('#table-monthly-sales tbody');
+    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center">Loading...</td></tr>';
+    try {
+        const params = new URLSearchParams({ year, month });
+        if (bookId) params.set('book_id', bookId);
+        const res = await fetch(`/api/reports/monthly-sales?${params}`);
+        const rows = await res.json();
+        if (!rows.length) {
+            tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--text-muted)">No sales found</td></tr>';
+            return;
+        }
+        tbody.innerHTML = rows.map(r => `<tr>
+            <td>${r.book_id}</td>
+            <td>${escapeHtml(r.title)}</td>
+            <td>${r.total_qty}</td>
+            <td>&#8377;${Number(r.total_revenue).toFixed(2)}</td>
+        </tr>`).join('');
+    } catch (e) {
+        tbody.innerHTML = `<tr><td colspan="4" style="color:var(--danger)">${escapeHtml(e.message)}</td></tr>`;
+    }
+}
+
+async function loadCustomerVisits() {
+    const customerId = document.getElementById('report-customer').value;
+    const year = document.getElementById('report-visit-year').value;
+    const month = document.getElementById('report-visit-month').value;
+    const resultEl = document.getElementById('customer-visits-result');
+    if (!customerId) { resultEl.textContent = 'Please select a customer.'; return; }
+    resultEl.textContent = 'Loading...';
+    try {
+        const params = new URLSearchParams({ customer_id: customerId, year });
+        if (month) params.set('month', month);
+        const res = await fetch(`/api/reports/customer-visits?${params}`);
+        const rows = await res.json();
+        if (!rows.length) {
+            resultEl.textContent = 'No visits found for the selected period.';
+            return;
+        }
+        const r = rows[0];
+        const period = month ? `${month}/${year}` : String(year);
+        resultEl.innerHTML = `<strong>${escapeHtml(r.customer_name)}</strong> visited <strong>${r.visits}</strong> time(s) in <strong>${period}</strong>.`;
+    } catch (e) {
+        resultEl.textContent = e.message;
+    }
+}
+
+async function loadBookPopularity() {
+    const tbody = document.querySelector('#table-book-popularity tbody');
+    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center">Loading...</td></tr>';
+    try {
+        const res = await fetch('/api/reports/book-popularity');
+        const rows = await res.json();
+        if (!rows.length) {
+            tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--text-muted)">No data</td></tr>';
+            return;
+        }
+        tbody.innerHTML = rows.map((r, i) => {
+            const rank = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : i + 1;
+            const style = i === rows.length - 1 ? ' style="color:var(--danger)"' : '';
+            return `<tr${style}><td>${rank}</td><td>${r.book_id}</td><td>${escapeHtml(r.title)}</td><td>${r.total_sold}</td></tr>`;
+        }).join('');
+    } catch (e) {
+        tbody.innerHTML = `<tr><td colspan="4" style="color:var(--danger)">${escapeHtml(e.message)}</td></tr>`;
+    }
+}
