@@ -754,6 +754,18 @@ document.getElementById('deleteOverlay').addEventListener('click', (e) => {
 const MONTH_NAMES = ['','January','February','March','April','May','June','July','August','September','October','November','December'];
 
 function populateReportFilters() {
+    const now = new Date();
+    ['report-revenue-year', 'report-year', 'report-visit-year'].forEach(id => {
+        const yearInput = document.getElementById(id);
+        if (yearInput && !yearInput.value) yearInput.value = now.getFullYear();
+    });
+    const monthInput = document.getElementById('report-month');
+    if (monthInput && !monthInput.dataset.initialized) {
+        monthInput.value = String(now.getMonth() + 1);
+        monthInput.dataset.initialized = 'true';
+    }
+    const period = document.getElementById('reports-period');
+    if (period) period.textContent = 'Updated ' + now.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
     const bookSel = document.getElementById('report-book-filter');
     const custSel = document.getElementById('report-customer');
     if (bookSel) {
@@ -775,6 +787,8 @@ async function loadKPIs() {
         document.getElementById('kpi-total-sales').textContent = d.total_sales;
         document.getElementById('kpi-books-sold').textContent = d.books_sold;
         document.getElementById('kpi-unique-customers').textContent = d.unique_customers;
+        const averageSale = Number(d.total_sales) ? Number(d.total_revenue) / Number(d.total_sales) : 0;
+        document.getElementById('kpi-average-sale').textContent = '\u20b9' + averageSale.toLocaleString('en-IN', { maximumFractionDigits: 2 });
     } catch (_) {}
 }
 
@@ -880,4 +894,57 @@ async function loadPaymentMethods() {
             return '<tr><td>' + escapeHtml(r.payment_method || 'N/A') + '</td><td>' + r.transactions + '</td><td>\u20b9' + Number(r.total_amount).toFixed(2) + '</td><td>' + share + '%</td></tr>';
         }).join('');
     } catch (e) { tbody.innerHTML = '<tr><td colspan="4" style="color:var(--danger)">' + escapeHtml(e.message) + '</td></tr>'; }
+}
+
+async function loadInventoryReport() {
+    const tbody = document.querySelector('#table-inventory tbody');
+    const summary = document.getElementById('inventory-summary');
+    tbody.innerHTML = '<tr><td colspan="4" class="report-placeholder">Loading...</td></tr>';
+    summary.textContent = '';
+    try {
+        const response = await fetch('/api/reports/inventory');
+        const rows = await response.json();
+        if (!response.ok) throw new Error(rows.error || 'Could not load inventory report.');
+        if (!rows.length) {
+            tbody.innerHTML = '<tr><td colspan="4" class="report-placeholder">No books found</td></tr>';
+            return;
+        }
+        const totalUnits = rows.reduce((sum, row) => sum + Number(row.stock_quantity || 0), 0);
+        const stockValue = rows.reduce((sum, row) => sum + Number(row.stock_cost_value || 0), 0);
+        const lowStock = rows.filter(row => Number(row.stock_quantity || 0) <= 5).length;
+        summary.innerHTML = '<span>' + totalUnits.toLocaleString('en-IN') + ' units in stock</span>' +
+            '<span>Cost value: <strong>\u20b9' + stockValue.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</strong></span>' +
+            '<span>' + lowStock + ' low or out of stock (5 or fewer)</span>';
+        tbody.innerHTML = rows.map(row => {
+            const qty = Number(row.stock_quantity || 0);
+            const status = qty === 0 ? '<span class="badge badge-danger">Out of stock</span>'
+                : qty <= 5 ? '<span class="badge badge-warning">Low stock</span>'
+                : '<span class="badge badge-success">In stock</span>';
+            return '<tr><td>' + escapeHtml(row.title) + '</td><td>' + qty + '</td><td>\u20b9' +
+                Number(row.stock_cost_value || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</td><td>' + status + '</td></tr>';
+        }).join('');
+    } catch (e) {
+        tbody.innerHTML = '<tr><td colspan="4" style="color:var(--danger)">' + escapeHtml(e.message) + '</td></tr>';
+    }
+}
+
+async function loadSupplierPurchasesReport() {
+    const tbody = document.querySelector('#table-supplier-purchases tbody');
+    tbody.innerHTML = '<tr><td colspan="5" class="report-placeholder">Loading...</td></tr>';
+    try {
+        const response = await fetch('/api/reports/supplier-purchases');
+        const rows = await response.json();
+        if (!response.ok) throw new Error(rows.error || 'Could not load supplier purchase report.');
+        const suppliersWithPurchases = rows.filter(row => Number(row.purchase_count) > 0);
+        if (!suppliersWithPurchases.length) {
+            tbody.innerHTML = '<tr><td colspan="5" class="report-placeholder">No supplier purchases found</td></tr>';
+            return;
+        }
+        tbody.innerHTML = suppliersWithPurchases.map(row => '<tr><td>' + escapeHtml(row.supplier_name) + '</td><td>' +
+            Number(row.purchase_count) + '</td><td>' + Number(row.books_purchased).toLocaleString('en-IN') + '</td><td>\u20b9' +
+            Number(row.total_spent || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</td><td>' +
+            escapeHtml(row.last_purchase_date || '\u2014') + '</td></tr>').join('');
+    } catch (e) {
+        tbody.innerHTML = '<tr><td colspan="5" style="color:var(--danger)">' + escapeHtml(e.message) + '</td></tr>';
+    }
 }

@@ -385,6 +385,36 @@ app.get('/api/reports/payment-methods', requireAuth, async (req, res, next) => {
     } catch (error) { next(error); }
 });
 
+app.get('/api/reports/inventory', requireAuth, async (req, res, next) => {
+    try {
+        const [rows] = await pool.query(
+            `SELECT book_id, title, stock_quantity, selling_price, cost_price,
+                    COALESCE(stock_quantity * cost_price, 0) AS stock_cost_value,
+                    COALESCE(stock_quantity * selling_price, 0) AS stock_retail_value
+             FROM books ORDER BY stock_quantity ASC, title ASC`
+        );
+        res.json(rows);
+    } catch (error) { next(error); }
+});
+
+app.get('/api/reports/supplier-purchases', requireAuth, async (req, res, next) => {
+    try {
+        const [rows] = await pool.query(
+            `SELECT sup.supplier_id, sup.supplier_name,
+                    COUNT(DISTINCT p.purchase_id) AS purchase_count,
+                    COALESCE(SUM(pd.quantity), 0) AS books_purchased,
+                    COALESCE(SUM(pd.quantity * pd.cost_price), 0) AS total_spent,
+                    MAX(p.purchase_date) AS last_purchase_date
+             FROM suppliers sup
+             LEFT JOIN purchases p ON p.supplier_id = sup.supplier_id
+             LEFT JOIN purchase_details pd ON pd.purchase_id = p.purchase_id
+             GROUP BY sup.supplier_id, sup.supplier_name
+             ORDER BY total_spent DESC, sup.supplier_name ASC`
+        );
+        res.json(rows);
+    } catch (error) { next(error); }
+});
+
 app.use('/api', (req, res) => {
     res.status(404).json({ error: 'API route not found.' });
 });

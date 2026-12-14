@@ -543,7 +543,8 @@
         <!-- Reports Section -->
         <section class="content-section hidden" id="section-reports">
             <div class="section-header">
-                <h2>&#128202; Reports &amp; Analytics</h2>
+                <div><h2>&#128202; Reports &amp; Analytics</h2><p class="reports-lead">A clear view of sales, inventory, customers, suppliers, and payments.</p></div>
+                <span class="reports-period" id="reports-period">Business overview</span>
             </div>
 
             <!-- KPI Summary Row -->
@@ -564,6 +565,10 @@
                     <div class="report-kpi-icon" style="background:var(--terracotta-bg);color:var(--terracotta)">&#128101;</div>
                     <div><div class="report-kpi-value" id="kpi-unique-customers">0</div><div class="report-kpi-label">Active Customers</div></div>
                 </div>
+                <div class="report-kpi-card">
+                    <div class="report-kpi-icon" style="background:var(--info-bg);color:var(--info)">&#128178;</div>
+                    <div><div class="report-kpi-value" id="kpi-average-sale">&#8377;0</div><div class="report-kpi-label">Average Sale Value</div></div>
+                </div>
             </div>
 
             <!-- Row 1: Revenue + Monthly Sales -->
@@ -581,7 +586,7 @@
                     <div class="report-filters">
                         <div class="report-filter-group">
                             <label>Year</label>
-                            <input type="number" id="report-revenue-year" value="2024" min="2000" max="2100" />
+                            <input type="number" id="report-revenue-year" min="2000" max="2100" />
                         </div>
                         <div class="report-filter-group">
                             <label>View</label>
@@ -613,7 +618,7 @@
                     <div class="report-filters">
                         <div class="report-filter-group">
                             <label>Year</label>
-                            <input type="number" id="report-year" value="2024" min="2000" max="2100" />
+                            <input type="number" id="report-year" min="2000" max="2100" />
                         </div>
                         <div class="report-filter-group">
                             <label>Month</label>
@@ -679,7 +684,7 @@
                         </div>
                         <div class="report-filter-group">
                             <label>Year</label>
-                            <input type="number" id="report-visit-year" value="2024" min="2000" max="2100" />
+                            <input type="number" id="report-visit-year" min="2000" max="2100" />
                         </div>
                         <div class="report-filter-group">
                             <label>Month</label>
@@ -739,6 +744,44 @@
                     </div>
                 </div>
 
+            </div>
+
+            <!-- Row 4: Inventory + Supplier Purchases -->
+            <div class="report-grid-2">
+                <div class="report-card">
+                    <div class="report-card-header">
+                        <span class="report-card-icon">&#128230;</span>
+                        <div>
+                            <div class="report-card-title">Inventory Position</div>
+                            <div class="report-card-sub">Current stock quantity and estimated stock value</div>
+                        </div>
+                        <button class="btn btn-primary btn-sm" style="margin-left:auto" onclick="loadInventoryReport()">Generate</button>
+                    </div>
+                    <div class="report-inventory-summary" id="inventory-summary"></div>
+                    <div class="table-container">
+                        <table class="data-table" id="table-inventory">
+                            <thead><tr><th>Book</th><th>In Stock</th><th>Cost Value</th><th>Status</th></tr></thead>
+                            <tbody><tr><td colspan="4" class="report-placeholder">Click Generate to view current inventory</td></tr></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="report-card">
+                    <div class="report-card-header">
+                        <span class="report-card-icon">&#128666;</span>
+                        <div>
+                            <div class="report-card-title">Supplier Purchases</div>
+                            <div class="report-card-sub">Purchase history and spend by supplier</div>
+                        </div>
+                        <button class="btn btn-primary btn-sm" style="margin-left:auto" onclick="loadSupplierPurchasesReport()">Generate</button>
+                    </div>
+                    <div class="table-container">
+                        <table class="data-table" id="table-supplier-purchases">
+                            <thead><tr><th>Supplier</th><th>Orders</th><th>Books</th><th>Total Spend</th><th>Last Purchase</th></tr></thead>
+                            <tbody><tr><td colspan="5" class="report-placeholder">Click Generate to view supplier purchases</td></tr></tbody>
+                        </table>
+                    </div>
+                </div>
             </div>
 
         </section>
