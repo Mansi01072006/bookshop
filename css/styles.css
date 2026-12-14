@@ -1640,6 +1640,13 @@ h1, h2, h3, .serif {
     max-width: none;
 }
 
+#section-reports h2,
+#section-reports .report-kpi-value,
+#section-reports .report-card-title,
+#section-reports .report-visit-count {
+    font-family: inherit;
+}
+
 #section-reports .section-header {
     align-items: flex-end;
     margin-bottom: 20px;
@@ -1685,7 +1692,7 @@ h1, h2, h3, .serif {
     gap: 8px 18px;
     padding: 10px 12px;
     border-radius: var(--radius-sm);
-    background: var(--background);
+    background: var(--surface-warm);
     color: var(--text-secondary);
     font-size: 12px;
 }
@@ -1825,7 +1832,7 @@ h1, h2, h3, .serif {
     margin-top: 6px;
 }
 
-@media (max-width: 1100px) {
+@media (max-width: 1300px) {
     .report-kpi-row {
         grid-template-columns: repeat(3, minmax(0, 1fr));
     }

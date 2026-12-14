@@ -345,6 +345,7 @@ function setupNavigation() {
 
 function showSection(sectionName) {
     currentSection = sectionName;
+    window.scrollTo(0, 0);
 
     document.querySelectorAll('.content-section').forEach(s => s.classList.add('hidden'));
 
@@ -359,6 +360,7 @@ function showSection(sectionName) {
 
     const titles = {
         dashboard: 'Dashboard',
+        reports: 'Reports',
         Books: '📖 Books',
         Authors: '✍️ Authors',
         Categories: '🏷️ Categories',
@@ -789,7 +791,12 @@ async function loadKPIs() {
         document.getElementById('kpi-unique-customers').textContent = d.unique_customers;
         const averageSale = Number(d.total_sales) ? Number(d.total_revenue) / Number(d.total_sales) : 0;
         document.getElementById('kpi-average-sale').textContent = '\u20b9' + averageSale.toLocaleString('en-IN', { maximumFractionDigits: 2 });
-    } catch (_) {}
+        const revenueYear = document.getElementById('report-revenue-year');
+        if (revenueYear) revenueYear.value = d.latest_sale_year || new Date().getFullYear();
+        loadRevenueReport();
+    } catch (_) {
+        loadRevenueReport();
+    }
 }
 
 async function loadRevenueReport() {
@@ -800,8 +807,11 @@ async function loadRevenueReport() {
     tbody.innerHTML = '<tr><td colspan="3" class="report-placeholder">Loading...</td></tr>';
     summary.textContent = '';
     try {
-        const params = new URLSearchParams(mode === 'monthly' ? { year } : {});
-        const rows = await fetch('/api/reports/revenue?' + params).then(r => r.json());
+        const params = new URLSearchParams({ mode });
+        if (mode === 'monthly') params.set('year', year);
+        const response = await fetch('/api/reports/revenue?' + params);
+        const rows = await response.json();
+        if (!response.ok) throw new Error(rows.error || 'Could not load revenue report.');
         if (!rows.length) { tbody.innerHTML = '<tr><td colspan="3" class="report-placeholder">No data found</td></tr>'; return; }
         tbody.innerHTML = rows.map(r => {
             const period = mode === 'monthly' ? (MONTH_NAMES[r.month] + ' ' + r.year) : r.year;

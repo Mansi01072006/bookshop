@@ -298,6 +298,29 @@ app.delete('/api/:table/:id', async (req, res, next) => {
 });
 
 // Reports
+app.get('/api/reports/revenue', requireAuth, async (req, res, next) => {
+    const mode = req.query.mode === 'yearly' ? 'yearly' : 'monthly';
+    const year = Number(req.query.year);
+    if (mode === 'monthly' && (!Number.isInteger(year) || year < 2000 || year > 2100)) {
+        return res.status(400).json({ error: 'A valid year is required for the monthly revenue report.' });
+    }
+    try {
+        const query = mode === 'monthly'
+            ? `SELECT YEAR(sale_date) AS year, MONTH(sale_date) AS month,
+                      COUNT(*) AS total_sales, COALESCE(SUM(total_amount), 0) AS total_revenue
+               FROM sales WHERE YEAR(sale_date) = ?
+               GROUP BY YEAR(sale_date), MONTH(sale_date)
+               ORDER BY YEAR(sale_date), MONTH(sale_date)`
+            : `SELECT YEAR(sale_date) AS year, COUNT(*) AS total_sales,
+                      COALESCE(SUM(total_amount), 0) AS total_revenue
+               FROM sales GROUP BY YEAR(sale_date) ORDER BY YEAR(sale_date)`;
+        const [rows] = mode === 'monthly'
+            ? await pool.execute(query, [year])
+            : await pool.query(query);
+        res.json(rows);
+    } catch (error) { next(error); }
+});
+
 app.get('/api/reports/monthly-sales', requireAuth, async (req, res, next) => {
     const { year, month, book_id } = req.query;
     if (!year || !month) return res.status(400).json({ error: 'year and month are required.' });
@@ -357,10 +380,10 @@ app.get('/api/reports/book-popularity', requireAuth, async (req, res, next) => {
 
 app.get('/api/reports/kpi', requireAuth, async (req, res, next) => {
     try {
-        const [[rev]] = await pool.query('SELECT COALESCE(SUM(total_amount),0) AS total_revenue, COUNT(*) AS total_sales FROM sales');
+        const [[rev]] = await pool.query('SELECT COALESCE(SUM(total_amount),0) AS total_revenue, COUNT(*) AS total_sales, MAX(YEAR(sale_date)) AS latest_sale_year FROM sales');
         const [[books]] = await pool.query('SELECT COALESCE(SUM(quantity),0) AS books_sold FROM sales_details');
         const [[custs]] = await pool.query('SELECT COUNT(DISTINCT customer_id) AS unique_customers FROM sales WHERE customer_id IS NOT NULL');
-        res.json({ total_revenue: rev.total_revenue, total_sales: rev.total_sales, books_sold: books.books_sold, unique_customers: custs.unique_customers });
+        res.json({ total_revenue: rev.total_revenue, total_sales: rev.total_sales, latest_sale_year: rev.latest_sale_year, books_sold: books.books_sold, unique_customers: custs.unique_customers });
     } catch (error) { next(error); }
 });
 
